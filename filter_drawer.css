@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 /* filter_drawer.css — slide-out filter drawer (see filter_drawer.js) */
 
 /* ---- slim row left on the page ---------------------------------------- */
@@ -115,9 +116,6 @@ body.fd-lock { overflow: hidden; }
 
 /* the drawer's dropdown lists must sit above it */
 .ms-panel { z-index: 10070; }
-
-[data-theme="dark"] .fd-row, [data-theme="dark"] .fd-drawer { background: #13233b; border-color: #22385a; }
-[data-theme="dark"] .fd-foot { background: #0f1d31; border-color: #22385a; }
 
 /* ---- filters hidden from the page; right-edge tab opens the drawer ------ */
 .fd-row[hidden] { display: none !important; }

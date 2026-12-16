@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 /* ==========================================================================
    share_kit.js — Universal Share for every page + KPI detail pop-ups
    --------------------------------------------------------------------------
@@ -297,8 +298,7 @@
     var scale = Math.min(dpr > 1 ? 2 : 1.5, Math.sqrt(15000000 / (width * estH)));
     scale = Math.max(0.5, scale);
     var bg = getComputedStyle(document.body).backgroundColor;
-    var dark = document.documentElement.getAttribute('data-theme') === 'dark';
-    var paper = dark ? '#0d1a2d' : '#f3f6fa';
+    var paper = '#f3f6fa';
 
     try {
       return await window.html2canvas(el, {

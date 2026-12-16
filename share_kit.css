@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 /* ==========================================================================
    Share kit — BPCL themed (navy #002a5c · yellow #fcb813 · white)
    ========================================================================== */
@@ -89,8 +90,6 @@ main { padding-bottom: 84px !important; }
   border-bottom: 4px solid var(--sk-yellow);
   color: #fff;
 }
-.sk-logo { flex: 0 0 auto; background: #fff; border-radius: 10px; padding: 4px 6px; display: flex; }
-.sk-logo img { height: 34px; width: auto; display: block; }
 .sk-head-txt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; border-left: 4px solid var(--sk-yellow); padding-left: 12px; }
 .sk-kicker { font-size: .64rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--sk-yellow); }
 .sk-head h3 { margin: 0; font-size: 1.08rem; font-weight: 800; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -176,7 +175,6 @@ main { padding-bottom: 84px !important; }
     content: ''; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
     width: 40px; height: 4px; border-radius: 4px; background: rgba(255, 255, 255, .35);
   }
-  .sk-logo img { height: 28px; }
   .sk-body { padding: 12px 14px calc(16px + env(safe-area-inset-bottom)); }
   .sk-preview { height: 170px; }
   .sk-grid { grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 6px; }
@@ -197,11 +195,6 @@ main { padding-bottom: 84px !important; }
 }
 
 /* ---------- dark theme ---------- */
-[data-theme="dark"] .sk-card { background: #13233b; }
-[data-theme="dark"] .sk-tile { background: #0d1a2d; border-color: #22385a; color: #e6edf7; }
-[data-theme="dark"] .sk-text-wrap { background: #0d1a2d; border-color: #22385a; }
-[data-theme="dark"] .sk-text-wrap textarea { background: #13233b; color: #e6edf7; border-color: #2a4268; }
-[data-theme="dark"] .sk-preview { border-color: #22385a; }
 
 @media print { .sk-fab, .sk-overlay { display: none !important; } }
 @media (prefers-reduced-motion: reduce) { .sk-card, .sk-overlay, .sk-fab { transition: none; } }

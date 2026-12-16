@@ -1,4 +1,5 @@
-const CACHE_NAME = 'bpcl-dashboard-v67';
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
+const CACHE_NAME = 'bpcl-dashboard-v70';
 const ASSETS = [
   './',
   './index.html',
@@ -38,15 +39,14 @@ const ASSETS = [
   './outlet_history.js',
   './outlet_history.css',
   './cloud_sync.js',
+  './firebase_live.js',
   './whatsapp_alerts.js',
   './whatsapp_config.js',
   './day_monitoring_config.js',
-  './sample_data.js',
   './xlsx.full.min.js',
   './chart.umd.min.js',
   './favicon-32x32.png',
   './favicon.ico',
-  './bpcl_emblem_official.png',
   './bpcl_logo_card.png',
   './icon-192.png',
   './icon-512.png',
@@ -69,7 +69,7 @@ self.addEventListener('activate', (e) => {
     caches.keys().then((keys) => {
       return Promise.all(
         keys.map((key) => {
-          if (key !== CACHE_NAME) {
+          if (key !== CACHE_NAME && key.indexOf('bpcl-fb-live') !== 0) { // keep the saved live data copy
             return caches.delete(key);
           }
         })
@@ -78,7 +78,7 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-const CACHE_FIRST_RE = /\/(xlsx\.full\.min\.js|chart\.umd\.min\.js|html2canvas\.min\.js|jspdf\.umd\.min\.js|favicon\.ico|favicon-32x32\.png|icon-192\.png|icon-512\.png|icon-maskable-192\.png|icon-maskable-512\.png|apple-touch-icon\.png|bpcl_emblem_official\.png|bpcl_logo_card\.png)$/i;
+const CACHE_FIRST_RE = /\/(xlsx\.full\.min\.js|chart\.umd\.min\.js|html2canvas\.min\.js|jspdf\.umd\.min\.js|favicon\.ico|favicon-32x32\.png|icon-192\.png|icon-512\.png|icon-maskable-192\.png|icon-maskable-512\.png|apple-touch-icon\.png|bpcl_logo_card\.png)$/i;
 
 self.addEventListener('fetch', (e) => {
   const req = e.request;

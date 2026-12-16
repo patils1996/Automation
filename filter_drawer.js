@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 /* ==========================================================================
    filter_drawer.js — page filters in a slide-out side drawer
    --------------------------------------------------------------------------

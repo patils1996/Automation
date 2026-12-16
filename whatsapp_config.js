@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 // WhatsApp dealer alert configuration (Monitoring menu)
 // Sending goes through the same Google Apps Script backend as Day Monitoring
 // (day_monitoring_config.js). The WhatsApp token is stored ONLY in Apps Script

@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 /* ==========================================================================
    RO-Wise Tank Stock — BPCL theme & responsive layout (loads after ui-refresh.css)
    Fixes: page wider than the screen (1470px fixed table), off-theme header,
@@ -316,13 +317,6 @@
   #tab-tank-stock .ts-hero .actions a.btn { display: none; } /* standalone window is a desktop feature */
 }
 #tab-tank-stock .hourly .small { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
-
-[data-theme="dark"] #tab-tank-stock .statusline,
-[data-theme="dark"] #tab-tank-stock .kpi,
-[data-theme="dark"] #tab-tank-stock .panelhead,
-[data-theme="dark"] #tab-tank-stock .detailhead { background: #13233b; border-color: #22385a; color: #e6edf7; }
-[data-theme="dark"] #tab-tank-stock .kpi .value,
-[data-theme="dark"] #tab-tank-stock .statusline b { color: #e6edf7; }
 
 /* Google Sheet sync chip + spinning icon while syncing */
 #tab-tank-stock .ts-hero .btn.ts-drive.is-connected { cursor: pointer; }

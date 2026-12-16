@@ -1,7 +1,8 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 /* ==========================================================================
    cloud_sync.js — one shared copy of the data for every user
    --------------------------------------------------------------------------
-   Needs the v2 backend (Code.gs → setupSharedDataV2).
+   Synchronizes shared Remarks & Uptime History with the cloud backend.
 
    1. Remarks (Day Monitoring + Outlets Status)
       • The "Remarks" sheet is the only source of truth: one row per RO with
@@ -36,14 +37,17 @@
       key: localStorage.getItem('day_monitoring_api_key') || c.apiKey || ''
     };
   }
-  function configured() { var c = cfg(); return !!(c.url && c.url !== 'CHANGE_ME' && c.key && c.key !== 'CHANGE_THIS_KEY'); }
+  function authorizedOrigin() {
+    try {
+      var p = String(window.location.protocol || '').toLowerCase();
+      var h = String(window.location.hostname || '').toLowerCase();
+      return p === 'file:' || h === 'patils1996.github.io' || h === 'localhost' || h === '127.0.0.1' || h === '[::1]';
+    } catch (e) { return false; }
+  }
+  function configured() { if (!authorizedOrigin()) return false; var c = cfg(); return !!(c.url && c.url !== 'CHANGE_ME' && c.key && c.key !== 'CHANGE_THIS_KEY'); }
   function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function pad(n) { return String(n).padStart(2, '0'); }
   function ymd(t) { var d = new Date(t); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
-  function istYmd(t) { // history files are grouped by India date
-    var d = new Date(t + 330 * 60000);
-    return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
-  }
   function normDate(v) {
     if (v == null) return '';
     var s = String(v).trim();
@@ -112,7 +116,6 @@
   /*  1. REMARKS                                                            */
   /* ===================================================================== */
   var RK_CACHE = 'bpcl_remarks_cache_v2', RK_OUTBOX = 'bpcl_remarks_outbox_v2';
-  var FIELDS = ['responsibility', 'remark', 'targetDate', 'bromaNo', 'complaintDate'];
   var R = {
     server: {}, version: '', loaded: false, outbox: [], flushing: false, fails: 0,
     lastOk: 0, lastError: '', retryTimer: null, renderPending: false, backendOld: false
@@ -214,7 +217,7 @@
     if (!configured()) return 'Shared data: cloud not configured';
     var wait = R.outbox.length;
     var t = R.lastOk ? new Date(R.lastOk).toLocaleTimeString() : '—';
-    if (R.backendOld) return 'Shared data: backend needs the new Code.gs (see setup steps). Using the old sync.';
+    if (R.backendOld) return 'Shared data: cloud backend needs update. Using fallback sync.';
     if (R.fails && wait) return 'Shared data: ' + wait + ' change' + (wait > 1 ? 's' : '') + ' waiting to sync (no connection) · retrying automatically';
     return 'Shared Live Sync: same data for all users · checked ' + t + (wait ? ' · saving ' + wait + '…' : '');
   }

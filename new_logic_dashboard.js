@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 // new_logic_dashboard.js - Automation Uptime MIS Dashboard
 // Full parity with automation_mis_dashboard.html & Automation_MIS_Dynamic_Uptime_Dashboard.xlsx
 
@@ -28,14 +29,6 @@
 
   function norm(s) {
     return String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
-  }
-
-  function keyMap(obj) {
-    let m = {};
-    if (obj) {
-      Object.keys(obj).forEach(k => m[norm(k)] = k);
-    }
-    return m;
   }
 
   function getCol(row, key) {

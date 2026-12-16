@@ -2,12 +2,21 @@
 Thumbs.db
 .DS_Store
 
-# Ignore test artifacts or backup files
+# Ignore test artifacts, workbooks, exports & logs
 *.xlsx
+*.xls
 *.csv
 *.pyc
 __pycache__/
 *.log
 
-# Ignore credentials and local secrets
+# Keep backend Apps Script, setup guides, automation scripts & local secrets out of Git
+Code.gs
+*.gs
+appsscript.json
+google_sheet_script/
+GOOGLE_APPS_SCRIPT_SETUP.md
+WHATSAPP_ALERTS_SETUP.md
 sync_config.json
+sync_config.json.template
+*.py

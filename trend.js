@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 // trend.js - Historical database, archiving, and trend visualization controller
 
 // IndexedDB Helper
@@ -610,127 +611,6 @@ function renderComparisonCard(yesterdayId, todayId, trendId, valYesterday, valTo
   trEl.className = `comp-trend ${trendClass}`;
 }
 
-// Calculation Engine for Seed Records (replicating calculations)
-function calculateMetricsForDataset(rows) {
-  let totalROs = rows.length;
-  let fullyOnline = 0;
-  let partiallyOnline = 0;
-  let offline = 0;
-  let autoRspCount = 0;
-  let sumOnbMpd = 0;
-  let sumOnlMpd = 0;
-  let sumOnbTnk = 0;
-  let sumOnlTnk = 0;
-  
-  rows.forEach(row => {
-    const tot_onb = row.onb_mpd + row.onb_tnk;
-    const tot_onl = row.onl_mpd + row.onl_tnk;
-    
-    let status = "Offline";
-    if (tot_onb > 0 && tot_onl > 0) {
-      if (tot_onl >= tot_onb) {
-        status = "Fully Online";
-      } else {
-        status = "Partially Online";
-      }
-    }
-    
-    if (status === "Fully Online") fullyOnline++;
-    else if (status === "Partially Online") partiallyOnline++;
-    else if (status === "Offline") offline++;
-    
-    if (row.auto_rsp === "Yes" || row.auto_rsp === "yes") autoRspCount++;
-    
-    sumOnbMpd += row.onb_mpd;
-    sumOnlMpd += row.onl_mpd;
-    sumOnbTnk += row.onb_tnk;
-    sumOnlTnk += row.onl_tnk;
-  });
-  
-  return {
-    totalROs,
-    fullyOnline,
-    partiallyOnline,
-    offline,
-    autoRspCount,
-    sumOnbMpd,
-    sumOnlMpd,
-    sumOnbTnk,
-    sumOnlTnk,
-    uptime: (sumOnbMpd + sumOnbTnk) > 0 ? (sumOnlMpd + sumOnlTnk) / (sumOnbMpd + sumOnbTnk) : 0,
-    mpdUptime: sumOnbMpd > 0 ? sumOnlMpd / sumOnbMpd : 0,
-    tankUptime: sumOnbTnk > 0 ? sumOnlTnk / sumOnbTnk : 0,
-    autoRspPct: totalROs > 0 ? autoRspCount / totalROs : 0
-  };
-}
-
-// Seed Generator on first load
-async function seedMockHistory() {
-  if (!window.BPCL_SAMPLE_DATA || window.BPCL_SAMPLE_DATA.length === 0) return;
-
-  const records = [];
-  const baseData = window.BPCL_SAMPLE_DATA;
-  const now = new Date();
-  
-  // Seed past 14 days chronologically
-  for (let i = 14; i >= 1; i--) {
-    const targetDate = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
-    const dateStr = targetDate.toISOString().substring(0, 10);
-    
-    // 3 uploads per day representing a typical dashboard monitoring workflow
-    const uploads = [
-      { time: "10:30", hour: 10, min: 30 },
-      { time: "14:15", hour: 14, min: 15 },
-      { time: "18:30", hour: 18, min: 30 } // 6:30PM counts as Day End
-    ];
-    
-    for (let u = 0; u < uploads.length; u++) {
-      const upload = uploads[u];
-      const uploadTime = upload.time;
-      const uploadTimestamp = new Date(`${dateStr}T${uploadTime}:00`).getTime();
-      
-      // Mutate the raw data slightly using a sine wave progression for a clean trend curve
-      const dayFactor = Math.sin((14 - i) / 2.5) * 0.02 + 0.94; // oscilliates around 94%
-      
-      const mutatedData = baseData.map(ro => {
-        const cloned = Object.assign({}, ro);
-        if (!cloned.iot_enabled) {
-          cloned.iot_enabled = parseInt(cloned.roid) % 3 !== 0 ? "Yes" : "No";
-        }
-        
-        // Degrade MPDs with some probability
-        if (Math.random() > dayFactor && cloned.onb_mpd > 0) {
-          cloned.onl_mpd = Math.max(0, Math.floor(cloned.onb_mpd * (dayFactor - Math.random() * 0.08)));
-        }
-        
-        // Degrade Tanks with some probability
-        if (Math.random() > dayFactor && cloned.onb_tnk > 0) {
-          cloned.onl_tnk = parseFloat((cloned.onb_tnk * (dayFactor - Math.random() * 0.12)).toFixed(2));
-        }
-        
-        return cloned;
-      });
-      
-      const metrics = calculateMetricsForDataset(mutatedData);
-      
-      records.push({
-        id: uploadTimestamp,
-        timestamp: uploadTimestamp,
-        date: dateStr,
-        time: uploadTime,
-        filename: `Belgaum_Territory_RawData_${dateStr.replace(/-/g, '_')}_${uploadTime.replace(':', '_')}.xlsx`,
-        metrics: metrics,
-        rawData: mutatedData,
-        fileBlob: new Blob(["Preseeded Mock Binary spreadsheet"], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" })
-      });
-    }
-  }
-  
-  for (const rec of records) {
-    await DB.saveRecord(rec);
-  }
-  console.log("Seeded database with 14 days of historical monitoring logs!");
-}
 
 // Controller and Rendering logic
 let uptimeChartInstance = null;
@@ -753,12 +633,6 @@ async function loadUploadHistory() {
   
   const scoped = !!(window.GlobalScope && GlobalScope.active());
   let records = scoped ? await DB.getAllRecords() : await DB.getAllMeta();
-  
-  // Seed if empty
-  if (records.length === 0) {
-    await seedMockHistory();
-    records = scoped ? await DB.getAllRecords() : await DB.getAllMeta();
-  }
   
   records = scopeTrendRecords(records);
 

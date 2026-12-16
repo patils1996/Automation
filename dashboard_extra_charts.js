@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 /* ==========================================================================
    dashboard_extra_charts.js — interactive Dashboard
    --------------------------------------------------------------------------
@@ -25,7 +26,6 @@
     });
   }
   function short(s, n) { s = String(s || ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; }
-  function uptimeColor(p) { return p >= 95 ? '#138a4a' : p >= 85 ? '#d48a00' : '#c8322b'; }
   function areaLabel(v) { return String(v || '').replace(' Retail', '').replace('-retail', ''); }
 
   // value labels at the end of each horizontal bar

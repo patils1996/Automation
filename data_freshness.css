@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 /* data_freshness.css — "Data last updated" bar (data_freshness.js) */
 #data-freshness[hidden] { display: none !important; }
 .dfr {
@@ -34,5 +35,3 @@
   .dfr-badge { font-size: 10.5px; padding: 1px 7px; }
   .dfr-sub { flex-basis: 100%; padding-left: 17px; font-size: 11px; }
 }
-[data-theme="dark"] .dfr { background: #13233b; border-color: #22385a; color: #c9d6ea; }
-[data-theme="dark"] .dfr-main b { color: #fff; }

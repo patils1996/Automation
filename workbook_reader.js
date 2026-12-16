@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 /* ==========================================================================
    workbook_reader.js — fast, non-blocking workbook reading for the whole app
    --------------------------------------------------------------------------

@@ -1,8 +1,11 @@
 <!DOCTYPE html>
+<!-- Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. -->
 <html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="googlebot" content="noindex, nofollow">
   <title>BPCL Belgaum | Automation Uptime Dashboard</title>
   
   <!-- Inter Font -->
@@ -10,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   
-  <!-- Charts/UI helpers loaded at end of body so mobile initial paint is never blocked (XLSX & sample data lazy-load on demand) -->
+  <!-- Charts/UI helpers loaded at end of body so mobile initial paint is never blocked (XLSX lazy-loads on demand) -->
   
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="ui-refresh.css">
@@ -212,7 +215,6 @@
           </button>
         </div>
         <div style="font-size: 0.72rem; color: var(--text-muted); cursor: pointer; text-decoration: underline; margin-top: 0.5rem;" id="link-setup-sheet-landing">Configure Google Sheet Link</div>
-        <div class="sample-download" id="load-sample-btn" style="margin-top: 1rem;">Or load sample spreadsheet data</div>
       </div>
 
       <!-- Legacy header hooks: app.js / trend.js still write the loaded-file status here.
@@ -1442,48 +1444,6 @@
       </div>
       <div class="footer">BPCL Automation • Tank Stock Monitoring Dashboard • Data sourced from uploaded Excel workbooks</div>
     </div>
-    <div id="tankModal" class="modalback hidden">
-      <div class="modal" style="max-width: 580px;">
-        <button class="btn modalclose" id="modalClose">✕</button>
-        <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;">
-          <div style="width:36px; height:36px; border-radius:10px; background:#eaf4ff; display:grid; place-items:center;">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 4h7l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="#1a73e8" fill-opacity="0.2" stroke="#1a73e8" stroke-width="2"/><path d="M9 13l2 2 4-4" stroke="#1a73e8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </div>
-          <div>
-            <h3 style="margin:0; font-size:16px; color:#17243a;">Connect Google Drive Folder</h3>
-            <span style="font-size:12px; color:#718096;">Tank Stock Live Synchronization</span>
-          </div>
-        </div>
-
-        <div style="background:#f8fafc; border:1px solid #e2e8f0; border-radius:12px; padding:14px; margin-bottom:14px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-            <span style="font-weight:700; font-size:13px; color:#1e293b;">📁 Folder: Test tanks status</span>
-            <span class="pill" id="gdriveStatusBadge" style="background:#e8f9ee; color:#16853c;">Ready to connect</span>
-          </div>
-          <div style="font-size:12px; color:#64748b; margin-bottom:8px;">
-            Google Drive Link: <a href="https://drive.google.com/open?id=17C1s0lqJ0jCZqc_xmRB2H_YGOro1pUk4&usp=drive_fs" target="_blank" style="color:#0284c7; text-decoration:none; word-break:break-all;">https://drive.google.com/open?id=17C1s0lqJ0jCZqc_xmRB2H_YGOro1pUk4&usp=drive_fs</a>
-          </div>
-          <div style="display:flex; align-items:center; justify-content:space-between; background:#fff; border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; font-family:monospace; font-size:11px; color:#334155;">
-            <span id="gdriveLocalPathText">G:\My Drive\TL-PATIL- 2026\Technology\Test tanks status</span>
-            <button class="btn" id="copyGdrivePathBtn" style="padding:4px 8px; font-size:11px; margin-left:8px;">📋 Copy Path</button>
-          </div>
-        </div>
-
-        <p style="font-size:12.5px; color:#475569; line-height:1.5; margin:0 0 14px;">
-          Select the local Google Drive folder or your synced folder containing:
-          <br>• <b>Stock hourly.xlsx</b> • <b>Last updated stock.xlsx</b> • <b>Onboarded tanks.xlsx</b>
-        </p>
-
-        <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end;">
-          <a href="https://drive.google.com/open?id=17C1s0lqJ0jCZqc_xmRB2H_YGOro1pUk4&usp=drive_fs" target="_blank" class="btn" style="text-decoration:none; display:inline-flex; align-items:center; gap:5px;">
-            ↗ Open in Google Drive
-          </a>
-          <button class="btn primary" id="chooseFolderNow" style="background:#168cf0; color:white; font-weight:700;">
-            📁 Select 'Test tanks status' Folder
-          </button>
-        </div>
-      </div>
-    </div>
   </div>
   
   <div class="tab-panel" id="tab-sales-area">
@@ -2592,6 +2552,7 @@
   <script src="outlets_status.js"></script>
   <script src="outlet_history.js"></script>
   <script src="cloud_sync.js"></script>
+  <script src="firebase_live.js"></script>
   <script src="whatsapp_config.js"></script>
   <script src="whatsapp_alerts.js"></script>
   <script src="tank_stock.js"></script>

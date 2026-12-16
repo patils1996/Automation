@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 // comparison.js - BPCL Belgaum Territory 3-Day EOD Comparison & Root-Cause Engine (v4)
 //
 // What changed vs v3:

@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 // territory_performance.js — REPORTS › Territory Performance
 // ---------------------------------------------------------------------------
 // Territory-wise MPD / ATG / Auto RSP details, Equipment uptime and 2-slot

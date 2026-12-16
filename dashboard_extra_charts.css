@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 /* dashboard_extra_charts.css — interactive Dashboard (chart grid + territory side chart) */
 
 /* ---- layout: 2×2 chart grid + one tall side chart (wide screens) -------- */
@@ -58,9 +59,9 @@
 
 /* ---- BPCL palette for status colours on the Dashboard ------------------- */
 /* status colours: green · yellow · red (match the doughnut) */
-#tab-overview .dot-online, #tab-overview .ss-online { background: #138a4a !important; }
-#tab-overview .dot-partial, #tab-overview .ss-partial { background: #fcb813 !important; }
-#tab-overview .dot-offline, #tab-overview .ss-offline { background: #c8322b !important; }
+#tab-overview .dot-online { background: #138a4a !important; }
+#tab-overview .dot-partial { background: #fcb813 !important; }
+#tab-overview .dot-offline { background: #c8322b !important; }
 #tab-overview .dx-side { border-top: 3px solid #f07a5a !important; }
 
 /* ---- Territory Summary (menu formerly "SO Summary") --------------------- */

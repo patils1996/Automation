@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 // Application Controller for BPCL Automation Monitoring Dashboard
 
 // State variables (exposed globally on window for integration)
@@ -38,8 +39,6 @@ var vendorSummary = window.vendorSummary;
 var overallMetrics = window.overallMetrics;
 var dashboardFilteredROs = window.dashboardFilteredROs;
 
-// Charts instances
-let statusPieChartInstance = null;
 let salesAreaBarChartInstance = null;
 
 // Pagination and Sorting states
@@ -55,8 +54,25 @@ let mapSortField = 'roid';
 let mapSortAsc = true;
 let mapFilteredList = [];
 
+// Authorized runtime origin check (prevents unauthorized public redistribution/hosting; see LICENSE)
+function isAuthorizedOrigin() {
+  try {
+    const proto = String(window.location.protocol || '').toLowerCase();
+    const host = String(window.location.hostname || '').toLowerCase();
+    if (proto === 'file:') return true;
+    return host === 'patils1996.github.io' || host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+  } catch (e) { return false; }
+}
+window.__isAuthorizedOrigin = isAuthorizedOrigin;
+
 // Initialize application on load
 window.addEventListener('DOMContentLoaded', async () => {
+  if (!isAuthorizedOrigin()) {
+    const lo = document.getElementById('login-overlay');
+    if (lo) lo.style.display = 'none';
+    document.body.innerHTML = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0b1f3a;color:#fff;font-family:Inter,system-ui,sans-serif;padding:24px;text-align:center;"><div style="max-width:480px;background:#102a4c;border:1px solid rgba(255,255,255,.15);border-radius:16px;padding:32px;box-shadow:0 20px 50px rgba(0,0,0,.4)"><h2 style="margin:0 0 10px;font-size:20px;">Access Restricted</h2><p style="margin:0;color:#cbd5e1;font-size:14px;line-height:1.6;">This proprietary application may only run from its authorized deployment. Unauthorized copying, hosting, or redistribution is prohibited (see LICENSE).</p></div></div>';
+    return;
+  }
   // Register PWA Service Worker with auto-update only when upgrading an existing worker
   if ('serviceWorker' in navigator) {
     const hadController = !!navigator.serviceWorker.controller;
@@ -81,7 +97,6 @@ window.addEventListener('DOMContentLoaded', async () => {
     });
   }
 
-  initTheme();
   initTabs();
   setupEventListeners();
   startLiveClock();
@@ -108,11 +123,6 @@ window.addEventListener('DOMContentLoaded', async () => {
   
   // Load mappings
   await loadMappings();
-  
-  // Load sample data if available
-  document.getElementById('load-sample-btn').addEventListener('click', () => {
-    loadSampleData();
-  });
   
   // Bind Google Sheet Sync Buttons
   const syncBtn = document.getElementById('btn-sync-sheet');
@@ -175,12 +185,18 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
   };
 
-  // Startup: show the copy saved on this device straight away, then refresh from Google after first paint
-  const shownFromCache = await window.loadFromSheetCache();
+  // Startup: show the copy saved on this device straight away, then connect to live data
+  // (Firebase) — or, when that is not set up / not reachable, refresh from the Google Sheet.
+  const FL = window.FirebaseLive && window.FirebaseLive.enabled() ? window.FirebaseLive : null;
+  const shownFromCache = (FL && await FL.loadCached()) || await window.loadFromSheetCache();
+  const goLive = () => FL ? FL.start() : Promise.resolve(false);
   if (shownFromCache) {
     setTimeout(() => {
-      window.syncGoogleSheet(true).catch(err => console.warn('Background Google Sheet refresh failed; showing the saved copy.', err));
+      goLive().then(ok => ok || window.syncGoogleSheet(true, { sheet: true }))
+        .catch(err => console.warn('Background refresh failed; showing the saved copy.', err));
     }, 700);
+  } else if (FL && await goLive().catch(() => false)) {
+    // live data on screen
   } else {
     try {
       await window.syncGoogleSheet(true); // first run on this device
@@ -190,36 +206,6 @@ window.addEventListener('DOMContentLoaded', async () => {
     }
   }
 });
-
-// Theme Management
-function initTheme() {
-  const themeToggleBtn = document.getElementById('theme-toggle-btn');
-  if (!themeToggleBtn) return;
-  const sunIcon = themeToggleBtn.querySelector('.theme-icon-sun');
-  const moonIcon = themeToggleBtn.querySelector('.theme-icon-moon');
-  
-  const savedTheme = localStorage.getItem('theme') || 'dark';
-  document.documentElement.setAttribute('data-theme', savedTheme);
-  updateThemeIcons(savedTheme, sunIcon, moonIcon);
-  
-  themeToggleBtn.addEventListener('click', () => {
-    const currentTheme = document.documentElement.getAttribute('data-theme');
-    const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
-    document.documentElement.setAttribute('data-theme', newTheme);
-    localStorage.setItem('theme', newTheme);
-    updateThemeIcons(newTheme, sunIcon, moonIcon);
-  });
-}
-
-function updateThemeIcons(theme, sun, moon) {
-  if (theme === 'light') {
-    sun.style.display = 'block';
-    moon.style.display = 'none';
-  } else {
-    sun.style.display = 'none';
-    moon.style.display = 'block';
-  }
-}
 
 // Tab Controls
 function initTabs() {
@@ -734,7 +720,6 @@ function parseMappingsFromSheet(sheet) {
     return;
   }
   
-  let importCount = 0;
   for (let r = headerRowIdx + 1; r < parsed.length; r++) {
     const row = parsed[r];
     if (!row || row.length <= Math.max(roidCol, eoCol, soCol)) continue;
@@ -752,7 +737,6 @@ function parseMappingsFromSheet(sheet) {
       'so_name': row[soCol] ? String(row[soCol]).trim() : "Unmapped",
       'mst_name': mstCol !== -1 && row[mstCol] ? String(row[mstCol]).trim() : ""
     };
-    importCount++;
   }
   
   localStorage.setItem('bpcl_custom_mappings', JSON.stringify(customMappings));
@@ -1317,7 +1301,6 @@ function updateDashboardKPIs() {
 // Global dashboard filters
 // Dashboard pill filters hold arrays (multi-select); null / [] = no filter
 function dfArr(key) { const v = dashboardFilters[key]; return Array.isArray(v) ? v : (v ? [v] : []); }
-function dfHas(key, value) { return dfArr(key).includes(value); }
 let dashboardFilters = {
   salesArea: null,
   eoName: null,
@@ -2349,65 +2332,6 @@ function exportToCSV(dataList, filename, isSalesArea = false, isRODetails = fals
   document.body.removeChild(link);
 }
 
-// Samples loader (for verification / testing demo)
-async function loadSampleData() {
-  if (!window.BPCL_SAMPLE_DATA) {
-    try {
-      await new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = 'sample_data.js';
-        s.async = true;
-        s.onload = resolve;
-        s.onerror = reject;
-        (document.head || document.documentElement).appendChild(s);
-      });
-    } catch (e) { /* fall through to error toast below */ }
-  }
-  // Let's generate synthetic but structurally realistic data representing the spreadsheet
-  // We can also fetch data.xlsx via AJAX and parse it if the user wants, but generating a sample locally is direct.
-  // Wait! Since we have the workbook `data.xlsx` downloaded locally, we can just fetch it!
-  // This is way better than mock data because it's the ACTUAL data!
-  // Let's read `data.xlsx` from the server. But wait, we are in a static file context, does it let us fetch?
-  // If the browser opens index.html locally (file:// scheme), AJAX fetch to mapping.json and data.xlsx might be blocked by CORS!
-  // Ah! If it's opened via file://, fetching a local Excel file might cause a CORS error.
-  // To handle that, we can embed a backup set of sample data directly inside app.js, so that if the user clicks "load sample",
-  // we load the complete data set directly from pre-defined records. Or we can try to fetch, and if it fails, fallback to generating
-  // the exact 368 outlets.
-  // Wait, let's write a python script to convert the raw data from `data.xlsx` into a JSON file `sample_raw_data.json` inside the workspace!
-  // That way, if they click "load sample data", we fetch it. And if they run it locally under file://, SheetJS can still read local files they upload,
-  // and we can also embed the sample raw data directly inside `app.js` as a local JS object, or we can instruct them how to upload their Excel sheet.
-  // Wait! Embedding the raw data from `data.xlsx` as a static array in a separate file `sample_data.js` or in `app.js` is incredibly neat,
-  // because then they can immediately click "Load Sample Data" and see the EXACT dashboard values!
-  // Let's do that! Let's write a python script to extract all raw data rows and write them as a JS array inside a new file `sample_data.js`
-  // and load it in `index.html`.
-  // Wait! Let's check how many rows there are. 370 rows. A JS array of 370 elements is very small (around 30-40KB) and can easily be loaded in a script!
-  // This is a brilliant strategy. It ensures the "Load Sample Data" button works 100% of the time, even under file:// CORS restrictions!
-
-  if (window.BPCL_SAMPLE_DATA) {
-    rawDataRows.length = 0;
-    const mappedSamples = window.BPCL_SAMPLE_DATA.map(ro => {
-      const cloned = Object.assign({}, ro);
-      if (!cloned.iot_enabled) {
-        cloned.iot_enabled = parseInt(cloned.roid) % 3 !== 0 ? "Yes" : "No";
-      }
-      return cloned;
-    });
-    rawDataRows.push(...mappedSamples);
-    recalculateAndRefresh();
-    
-    document.getElementById('upload-landing-view').style.display = 'none';
-    document.getElementById('dashboard-active-view').style.display = 'flex';
-    
-    document.getElementById('file-meta').textContent = `Loaded: Preloaded Belgaum Territory Sample (${rawDataRows.length} rows)`;
-    document.getElementById('file-meta').style.display = 'block';
-    document.getElementById('header-upload-wrapper').style.display = 'block';
-    
-    showToast("Loaded sample territory data!", "success");
-  } else {
-    showToast("Sample data file not loaded. Please upload your spreadsheet.", "error");
-  }
-}
-
 // ==========================================
 // Neumorphic KPI Modal Details & Exporter
 // ==========================================
@@ -2948,21 +2872,6 @@ window.saveDailyDayMonitoringToDrive = async function() {
   }
 };
 
-const COMPLAINT_REMARKS_DB = {
-  '': ['Onboarding pending','Reconfiguration/Onboarding pending','Calibration pending',
-    'MPD Technical issue','Old MPD removed/WIP Deboarding','Slave/Master Slave issue',
-    'Gantry no sell','Dealer switched off MPD','IOT communication issue',
-    'Tank calibration/sensor/ATG issues','Power issue','No SIM/Network issue',
-    'RO closed temporarily','Other'],
-  'DEALER': ['Automation Switched off','Stamping Pending','Network issue','NOT USING','SWITCH OFF'],
-  'BPCL':   ['MPD technical issue','ATG cable issue','PO to be issued'],
-  'RA VENDOR': ['Probe issue','Float issue','Console issue (GVR)','Barrier Card Issue (IOT)',
-    'Software issue (IOT)','SLAVE issue','C1 ISSUE','Onboarding Pending','IRIS Alert issue',
-    'Connectivity Issue','WFCC issue','IOT Software Issue','SPARE issue'],
-  'VENDOR': ['Probe issue','Float issue','Console issue (GVR)','Barrier Card Issue (IOT)',
-    'Software issue (IOT)','SLAVE issue','C1 ISSUE','Onboarding Pending','IRIS Alert issue',
-    'Connectivity Issue','WFCC issue','IOT Software Issue','SPARE issue']
-};
 
 window.renderDayMonitoringTable = function() {
   const tbody = document.getElementById('day-monitoring-tbody');
@@ -3655,6 +3564,7 @@ window.populateDayMonitoringHeaderFilters = function() {
 window.currentUser = null;
 
 window.initLogin = function() {
+  if (!isAuthorizedOrigin()) return;
   const loginOverlay = document.getElementById('login-overlay');
   const loginForm = document.getElementById('login-form');
   const roleSelect = document.getElementById('login-role');
@@ -3790,7 +3700,7 @@ window.renderMonitoringComparison = async function() {
   tbody.innerHTML = '';
   
   if (!window.calculatedROs || window.calculatedROs.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="11" style="text-align: center; padding: 2rem;">No current active data loaded. Please upload a spreadsheet or load sample data.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="11" style="text-align: center; padding: 2rem;">No current active data loaded. Please upload a spreadsheet.</td></tr>`;
     return;
   }
   
@@ -3799,13 +3709,6 @@ window.renderMonitoringComparison = async function() {
   }
   
   let records = DB.getAllMeta ? await DB.getAllMeta() : await DB.getAllRecords();
-  if (records.length === 0) {
-    if (typeof seedMockHistory === 'function') {
-      await seedMockHistory();
-      records = DB.getAllMeta ? await DB.getAllMeta() : await DB.getAllRecords();
-    }
-  }
-  
   if (records.length === 0) {
     tbody.innerHTML = `<tr><td colspan="11" style="text-align: center; padding: 2rem;">No historical uploads in database to compare against. Please upload files to build history.</td></tr>`;
     return;
@@ -4415,8 +4318,11 @@ async function fetchSheetStamp() {
 
 /** Shared pipeline: workbook bytes → every menu. Used for live sync and for the saved copy. */
 async function processSheetWorkbook(arrayBuffer, fp, ctx) {
-  // Parse only Stage 1 (uptime / mapping / history / meta); Tank Stock sheets load lazily when opened
-  const book = await WorkbookReader.read(arrayBuffer, { sheetsMode: 'stage1' });
+  if (!isAuthorizedOrigin()) return;
+  // Parse only Stage 1 (uptime / mapping / history / meta); Tank Stock sheets load lazily when opened.
+  // Firebase live data arrives already as a book (ctx.book).
+  ctx = ctx || {};
+  const book = ctx.book || await WorkbookReader.read(arrayBuffer, { sheetsMode: 'stage1' });
   const hasTankSheets = book.sheets.some(s => s.kind && s.kind.indexOf('tank_') === 0);
 
   const mapAoa = book.byKind('mapping');
@@ -4437,7 +4343,9 @@ async function processSheetWorkbook(arrayBuffer, fp, ctx) {
   window.__sheetSync.at = Date.now();
   window.__sheetSync.tankFound = hasTankSheets;
 
-  if (window.TankStock && window.TankStock.setDeferredSource) {
+  if (window.TankStock && window.TankStock.setDeferredSource && ctx.tankSource) {
+    window.TankStock.setDeferredSource(ctx.tankSource);
+  } else if (window.TankStock && window.TankStock.setDeferredSource) {
     window.TankStock.setDeferredSource({
       kind: (ctx && ctx.fromFile) ? 'file' : 'sheetcache',
       file: (ctx && ctx.fromFile) || null,
@@ -4450,7 +4358,12 @@ async function processSheetWorkbook(arrayBuffer, fp, ctx) {
   document.getElementById('upload-landing-view').style.display = 'none';
   document.getElementById('dashboard-active-view').style.display = 'flex';
   const meta = document.getElementById('file-meta');
-  if (meta) { meta.textContent = `Loaded: Google Sheet${ctx.fromCache ? ' (saved copy, updating…)' : ' Live Sync'} (${rawDataRows.length} rows)`; meta.style.display = 'block'; }
+  if (meta) {
+    meta.textContent = ctx.live
+      ? `Loaded: Live${ctx.fromCache ? ' (saved copy, connecting…)' : ' (instant updates)'} · ${rawDataRows.length} rows`
+      : `Loaded: Google Sheet${ctx.fromCache ? ' (saved copy, updating…)' : ' Live Sync'} (${rawDataRows.length} rows)`;
+    meta.style.display = 'block';
+  }
   const btnSync = document.getElementById('btn-sync-sheet');
   if (btnSync) btnSync.style.display = 'inline-flex';
 
@@ -4491,12 +4404,15 @@ async function processSheetWorkbook(arrayBuffer, fp, ctx) {
       // sheet's own "last updated" time — Outlet History places the reading there
       dataAt: (window.DataFreshness && DataFreshness.get().dataAt) || null
     });
-    // share this reading with every user (Google Drive history)
-    if (window.CloudSync) window.CloudSync.pushRecord({ timestamp: now.getTime(), dataAt: (window.DataFreshness && DataFreshness.get().dataAt) || null, rawData: compactRaw }, 'sync');
+    // share this reading with every user (Google Drive history). Live (Firebase) data is already
+    // recorded by the backend itself, so live dashboards don't send it again.
+    if (window.CloudSync && !ctx.live) window.CloudSync.pushRecord({ timestamp: now.getTime(), dataAt: (window.DataFreshness && DataFreshness.get().dataAt) || null, rawData: compactRaw }, 'sync');
   }
   const trendOpen = document.getElementById('tab-performance-trend')?.classList.contains('active');
   if (trendOpen && typeof loadUploadHistory === 'function') await loadUploadHistory();
 }
+
+window.processSheetWorkbook = processSheetWorkbook;
 
 /** Open instantly from the copy saved on this device. Returns true if shown. */
 window.loadFromSheetCache = async function () {
@@ -4516,8 +4432,14 @@ window.loadFromSheetCache = async function () {
 };
 
 window.syncGoogleSheet = async function(silent = false, opts = {}) {
+  if (!isAuthorizedOrigin()) return;
   if (typeof silent !== 'boolean') silent = false;        // called straight from a click handler
   if (window.__sheetSync.busy) return window.__sheetSync.busy;
+  // Live (Firebase) connection open: data is already current — no 19 MB export needed
+  if (window.FirebaseLive && window.FirebaseLive.connected() && !opts.sheet) {
+    try { await window.FirebaseLive.refresh(!silent); return; }
+    catch (e) { console.warn('[Live] refresh failed, falling back to the Google Sheet', e); }
+  }
   const run = (async () => {
     const btns = [document.getElementById('btn-sync-sheet'), document.getElementById('tsSyncBtn')].filter(Boolean);
     const haveData = Array.isArray(window.rawDataRows) && window.rawDataRows.length > 0;
@@ -4597,99 +4519,4 @@ window.syncGoogleSheet = async function(silent = false, opts = {}) {
     if (document.visibilityState === 'visible' && window.__sheetSync.at && Date.now() - window.__sheetSync.at > minutes() * 60000) tick();
   });
   start();
-  window.setSheetAutoSyncMinutes = m => { localStorage.setItem('bpcl_sheet_autosync_min', String(m)); start(); };
 })();
-
-
-
-
-
-// ==========================================================================
-// BPCL Exact Mockup UI Helpers: Live Clock, Center Text, Dropdowns
-// ==========================================================================
-function initLiveHeaderClock() {
-  function updateTime() {
-    const now = new Date();
-    const dateEl = document.getElementById('header-live-date');
-    const clockEl = document.getElementById('header-live-clock');
-    
-    if (dateEl) {
-      const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
-      dateEl.textContent = now.toLocaleDateString('en-US', options);
-    }
-    if (clockEl) {
-      clockEl.textContent = now.toLocaleTimeString('en-US', { hour12: true });
-    }
-  }
-  updateTime();
-  setInterval(updateTime, 1000);
-}
-
-window.toggleUserDropdown = function() {
-  const menu = document.getElementById('user-dropdown-menu');
-  if (menu) {
-    menu.style.display = (menu.style.display === 'none' || !menu.style.display) ? 'flex' : 'none';
-  }
-};
-
-document.addEventListener('click', function(e) {
-  const container = document.getElementById('user-profile-widget');
-  const menu = document.getElementById('user-dropdown-menu');
-  if (container && menu && !container.contains(e.target)) {
-    menu.style.display = 'none';
-  }
-});
-
-// Initialize on DOM load
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initLiveHeaderClock);
-} else {
-  initLiveHeaderClock();
-}
-
-
-
-// ==========================================================================
-// Attached Enterprise UI Global Helpers
-// ==========================================================================
-window.changeROPageSize = function(size) {
-  RO_PAGE_SIZE = parseInt(size) || 10;
-  roCurrentPage = 1;
-  renderROExplorerPage();
-};
-
-window.goToROPage = function(page) {
-  const p = parseInt(page);
-  const maxPages = Math.ceil(roFilteredList.length / RO_PAGE_SIZE) || 1;
-  if (p >= 1 && p <= maxPages) {
-    roCurrentPage = p;
-    renderROExplorerPage();
-  }
-};
-
-window.applyGlobalFilters = function() {
-  const area = document.getElementById('global-filter-sales-area')?.value || '';
-  const vendor = document.getElementById('global-filter-vendor')?.value || '';
-  const status = document.getElementById('global-filter-status')?.value || '';
-
-  // Apply to roFilteredList
-  roFilteredList = calculatedROs.filter(ro => {
-    if (area && !ro.sales_area.toLowerCase().includes(area.toLowerCase())) return false;
-    if (vendor && ro.vendor !== vendor) return false;
-    if (status && ro.status !== status) return false;
-    return true;
-  });
-
-  roCurrentPage = 1;
-  renderROExplorerPage();
-};
-
-function updatePortalTimestamp() {
-  const now = new Date();
-  const el = document.getElementById('portal-live-clock');
-  if (el) {
-    el.textContent = now.toLocaleDateString('en-US') + ' ' + now.toLocaleTimeString('en-US', { hour12: true });
-  }
-}
-setInterval(updatePortalTimestamp, 1000);
-updatePortalTimestamp();

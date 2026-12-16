@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 /* ==========================================================================
    PWA INSTALLATION POPUP & UNIVERSAL APP INSTALL LOGIC
    ========================================================================== */

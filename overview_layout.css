@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 /* ==========================================================================
    Dashboard (Overview) — aligned card layout
    Loads last: replaces the stacked overrides in styles.css / ui-refresh.css
@@ -88,26 +89,7 @@
 #tab-overview .donut-val { font-size: 13px !important; font-weight: 800; color: #0d1b2e; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ---------- right column ---------- */
-#tab-overview .overview-right-col {
-  display: flex !important;
-  flex-direction: column !important;
-  gap: 16px !important;
-  min-width: 0;
-  height: 100%;
-}
-#tab-overview .overview-right-col > .filter-card {
-  margin: 0 !important;
-  padding: 14px 16px !important;
-  border-radius: 14px !important;
-  flex: 0 0 auto;
-  min-width: 0;
-}
 /* the last card grows so the column ends level with the charts */
-#tab-overview .overview-right-col > .filter-card:last-child {
-  flex: 1 1 auto;
-  display: flex;
-  flex-direction: column;
-}
 #tab-overview .filter-card-header { margin: 0 0 10px !important; padding-bottom: 8px !important; }
 #tab-overview .filter-items-container { display: flex !important; flex-wrap: wrap; gap: 6px !important; }
 
@@ -134,29 +116,16 @@
   grid-area: val; white-space: nowrap !important; text-align: right;
   font-size: 13px !important; font-weight: 800; color: #0d1b2e; font-variant-numeric: tabular-nums;
 }
-#tab-overview .ss-bar { grid-area: bar; display: block; height: 6px; border-radius: 6px; background: #eef2f7; overflow: hidden; }
-#tab-overview .ss-bar i { display: block; height: 100%; width: 0; border-radius: 6px; transition: width .5s ease; }
-#tab-overview .ss-online { background: #16a34a; }
-#tab-overview .ss-partial { background: #f59e0b; }
-#tab-overview .ss-offline { background: #dc2626; }
 #tab-overview .filter-reset-link { margin-top: 10px; align-self: flex-start; }
 
 /* ---------- responsive ---------- */
 /* Laptop: right column becomes a 4-across strip below the charts */
 @media (max-width: 1279px) {
   #tab-overview .overview-body-container { grid-template-columns: minmax(0, 1fr) !important; }
-  #tab-overview .overview-right-col {
-    display: grid !important;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    height: auto;
-  }
-  #tab-overview .overview-right-col > .filter-card,
-  #tab-overview .overview-right-col > .filter-card:last-child { height: 100%; }
 }
 /* Tablet: charts stack, filters 2-across */
 @media (max-width: 1023px) {
   #tab-overview .overview-main-grid { grid-template-columns: minmax(0, 1fr) !important; }
-  #tab-overview .overview-right-col { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* Tablet & phone: donut stacks above its legend, so its card must grow */
 @media (max-width: 899px) {
@@ -173,14 +142,7 @@
   #tab-overview .overview-main-grid .donut-chart-flex { height: auto !important; flex-direction: column; gap: 12px !important; padding: 4px 0 !important; }
   #tab-overview .donut-chart-wrapper { width: 180px !important; height: 180px !important; max-width: none; }
   #tab-overview .donut-legend-list { width: 100%; max-width: none; }
-  #tab-overview .overview-right-col { grid-template-columns: minmax(0, 1fr); gap: 12px !important; }
 }
-
-[data-theme="dark"] #tab-overview .donut-name,
-[data-theme="dark"] #tab-overview .status-summary-label { color: #c9d5e6; }
-[data-theme="dark"] #tab-overview .donut-val,
-[data-theme="dark"] #tab-overview .status-summary-val { color: #e6edf7; }
-[data-theme="dark"] #tab-overview .ss-bar { background: #22385a; }
 
 /* ==========================================================================
    Dashboard filter bar (replaces the stacked filter cards on the right)
@@ -247,8 +209,6 @@
   .dfb-field:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .dfb-field .ms-btn { height: 44px; font-size: 14px; }
 }
-[data-theme="dark"] .dash-filter-bar { background: #13233b; border-color: #22385a; border-left-color: #fcb813; }
-[data-theme="dark"] .dfb-head { color: #fff; border-color: #22385a; }
 
 /* Territory field: marked as the global (all-menus) filter */
 .dfb-field.dfb-territory > span { color: #002a5c; }

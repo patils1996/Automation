@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 // Shared Day Monitoring configuration
 // Replace this URL after deploying the Apps Script web app.
 window.DAY_MONITORING_CONFIG = {

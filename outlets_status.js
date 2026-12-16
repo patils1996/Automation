@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 /**
  * Outlets Status Module
  * Displays 2-Slot Partial & Offline Outlets with interactive tracking:
@@ -650,9 +651,7 @@
 
         let updatedCount = 0;
         const batchRows = [];
-        const allROs = (window.calculatedROs && window.calculatedROs.length > 0)
-          ? window.calculatedROs
-          : (window.BPCL_SAMPLE_DATA || []);
+        const allROs = window.calculatedROs || [];
 
         for (let i = startRow; i < rawRows.length; i++) {
           const row = rawRows[i];

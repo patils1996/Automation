@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 /* ==========================================================================
    Multi-select filter dropdowns — BPCL theme
    ========================================================================== */
@@ -112,9 +113,4 @@ select.ms-native { display: none !important; }
 #tab-tank-stock .toolbar .ms-btn { height: 42px; }
 #tab-day-end-mis .dem-field .ms-btn { height: 40px; }
 @media (max-width: 899px) { #tab-tank-stock .toolbar .ms-btn { height: 44px; } }
-.filter-bar .ms, .ro-filters .ms, .filters-row .ms { min-width: 0; }
-
-[data-theme="dark"] .ms-btn, [data-theme="dark"] .ms-panel { background: #13233b; border-color: #2a4268; color: #e6edf7; }
-[data-theme="dark"] .ms-opt { color: #e6edf7; }
-[data-theme="dark"] .ms-opt:hover, [data-theme="dark"] .ms-opt.is-on { background: #1c3150; }
-[data-theme="dark"] .ms-tools button, [data-theme="dark"] .ms-search { background: #0d1a2d; border-color: #2a4268; color: #e6edf7; }
+.filter-bar .ms, .filters-row .ms { min-width: 0; }

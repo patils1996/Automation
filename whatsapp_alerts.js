@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 // whatsapp_alerts.js — Automatic WhatsApp alerts to dealers for status DROPS (Monitoring menu)
 //
 // Rules (current status vs yesterday's ~10 PM baseline):
@@ -202,7 +203,7 @@
       } catch (e) {
         const msg = String(e.message || e);
         this.state = /Unsupported POST action/i.test(msg) ? 'not_configured' : 'unreachable';
-        this.message = /Unsupported POST action/i.test(msg) ? 'Backend Code.gs not updated for WhatsApp yet' : msg;
+        this.message = /Unsupported POST action/i.test(msg) ? 'Cloud backend does not support WhatsApp alerts yet' : msg;
       }
       renderPanel();
       return this.state;

@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 /* ==========================================================================
    xlsx_worker.js — reads Excel / Google Sheet workbooks OFF the main thread
    --------------------------------------------------------------------------

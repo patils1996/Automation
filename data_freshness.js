@@ -1,10 +1,11 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 /* ==========================================================================
    data_freshness.js — "Data last updated" bar shown on every menu
    --------------------------------------------------------------------------
    Tells every user how fresh the figures are.
 
    Source of the time, best first:
-     1. Google Sheet → "Last Updated" tab (written by google_sheet_script/Code.gs
+     1. Google Sheet → "Last Updated" tab (written by sheet import sync
         each time the Uptime tab is imported) → the real data time, same for all users
      2. Manual Excel upload → the date/time confirmed in the upload dialog
      3. Google Sheet without that tab → only the time this device fetched it

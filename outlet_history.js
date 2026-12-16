@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 /* ==========================================================================
    outlet_history.js — "Outlet History" (Monitoring menu)
    --------------------------------------------------------------------------
@@ -437,14 +438,6 @@
     return res;
   }
 
-  function statusAt(segs, t) {
-    var lo = 0, hi = segs.length - 1;
-    while (lo <= hi) {
-      var mid = (lo + hi) >> 1, s = segs[mid];
-      if (t < s.s) hi = mid - 1; else if (t >= s.e) lo = mid + 1; else return s.st;
-    }
-    return 'NoData';
-  }
 
   // Time per status inside [from, to)
   function windowStats(segs, from, to) {

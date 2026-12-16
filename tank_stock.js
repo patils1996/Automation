@@ -1,19 +1,11 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 /* ==========================================================================
-   BPCL RO-WISE TANK STOCK MONITORING & GOOGLE DRIVE SYNC ENGINE
-   Target Google Drive Folder: 17C1s0lqJ0jCZqc_xmRB2H_YGOro1pUk4
-   Target Local Stream Path: G:\My Drive\TL-PATIL- 2026\Technology\Test tanks status
+   BPCL RO-WISE TANK STOCK MONITORING
+   Data source: Google Sheet workbook, or Excel files uploaded by the user
    ========================================================================== */
 
 (function() {
   'use strict';
-
-  const GDRIVE_CONFIG = {
-    url: 'https://drive.google.com/open?id=17C1s0lqJ0jCZqc_xmRB2H_YGOro1pUk4&usp=drive_fs',
-    folderId: '17C1s0lqJ0jCZqc_xmRB2H_YGOro1pUk4',
-    folderName: 'Test tanks status',
-    localPathWindows: 'G:\\My Drive\\TL-PATIL- 2026\\Technology\\Test tanks status',
-    requiredFiles: ['Stock hourly.xlsx', 'Last updated stock.xlsx', 'Onboarded tanks.xlsx']
-  };
 
   const FILES = {
     'Stock hourly.xlsx': 'hourly',
@@ -21,17 +13,8 @@
     'Last updated stock.xlsx': 'latest'
   };
 
-  const IDB_NAME = 'bpcl_tank_stock_store';
-  const IDB_STORE = 'handles';
-  const IDB_KEY = 'gdrive_folder_handle';
-
   let data = { hourly: [], onboarded: [], latest: [] };
-  let folderHandle = null;
-  let refreshTimer = null;
-  let selectedRO = null;
   let allRO = [];
-  let fileTimestamps = {};
-  let source = '';          // 'sheet' | 'files' | ''
   let lastSyncAt = 0;
   let renderPending = false;
   let deferredSource = null; // { kind: 'sheetcache'|'file', file, fp, found, at }
@@ -60,7 +43,6 @@
     return Number.isFinite(n) ? n : null;
   };
   const fmt = (v, d = 0) => v == null ? '—' : Number(v).toLocaleString('en-IN', { maximumFractionDigits: d, minimumFractionDigits: d });
-  const pct = v => v == null ? '—' : fmt(v * 100, 1) + '%';
   function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
@@ -155,87 +137,6 @@
     return dateStr || timeStr || '—';
   }
 
-  // ---- IndexedDB Persistence for DirectoryHandle ----
-  function getStoredFolderHandle() {
-    return new Promise(resolve => {
-      try {
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = e => {
-          const db = e.target.result;
-          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
-        };
-        req.onsuccess = e => {
-          const db = e.target.result;
-          const tx = db.transaction(IDB_STORE, 'readonly');
-          const st = tx.objectStore(IDB_STORE);
-          const getReq = st.get(IDB_KEY);
-          getReq.onsuccess = () => resolve(getReq.result || null);
-          getReq.onerror = () => resolve(null);
-        };
-        req.onerror = () => resolve(null);
-      } catch (e) {
-        resolve(null);
-      }
-    });
-  }
-
-  function setStoredFolderHandle(handle) {
-    return new Promise(resolve => {
-      try {
-        const req = indexedDB.open(IDB_NAME, 1);
-        req.onupgradeneeded = e => {
-          const db = e.target.result;
-          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
-        };
-        req.onsuccess = e => {
-          const db = e.target.result;
-          const tx = db.transaction(IDB_STORE, 'readwrite');
-          tx.objectStore(IDB_STORE).put(handle, IDB_KEY);
-          tx.oncomplete = () => resolve(true);
-          tx.onerror = () => resolve(false);
-        };
-        req.onerror = () => resolve(false);
-      } catch (e) {
-        resolve(false);
-      }
-    });
-  }
-
-  async function verifyPermission(handle, readWrite = false) {
-    if (!handle) return false;
-    const opts = {};
-    if (readWrite) opts.mode = 'readwrite';
-    try {
-      if ((await handle.queryPermission(opts)) === 'granted') return true;
-      if ((await handle.requestPermission(opts)) === 'granted') return true;
-    } catch (e) {
-      console.warn('Handle permission prompt:', e);
-    }
-    return false;
-  }
-
-  // Recursive search if parent directory is selected (e.g. G:\My Drive)
-  async function resolveTargetFolder(dirHandle, depth = 0) {
-    if (!dirHandle || depth > 3) return null;
-    try {
-      await dirHandle.getFileHandle('Stock hourly.xlsx');
-      return dirHandle;
-    } catch (e) {}
-
-    try {
-      for await (const entry of dirHandle.values()) {
-        if (entry.kind === 'directory') {
-          const n = entry.name.toLowerCase();
-          if (n.includes('tank') || n.includes('technology') || n.includes('tl-patil') || depth < 2) {
-            const found = await resolveTargetFolder(entry, depth + 1);
-            if (found) return found;
-          }
-        }
-      }
-    } catch (e) {}
-    return null;
-  }
-
   function parseWorkbook(file, type) {
     return file.arrayBuffer().then(buf => {
       const wb = XLSX.read(buf, { type: 'array', cellDates: true });
@@ -270,7 +171,6 @@
       data.latest = parsed.latest;
       data.onboarded = parsed.onboarded;
 
-      source = 'files';
       renderDashboard();
       notifyDashboard();
       if ($('dataStatus')) {
@@ -287,138 +187,6 @@
       console.error(e);
       if (window.showToast) window.showToast(e.message, 'error');
     }
-  }
-
-  function updateDriveStatusUI(connected = false, folderName = GDRIVE_CONFIG.folderName) {
-    const folderBtn = $('folderBtn');
-    const badge = $('gdriveStatusBadge');
-    if (folderBtn) {
-      if (connected) {
-        folderBtn.innerHTML = `<span class="ts-dot on"></span><span>Drive: <b>${esc(folderName)}</b></span>`;
-        folderBtn.title = `Connected to Google Drive: ${GDRIVE_CONFIG.folderId}\nClick to re-sync or change folder`;
-        folderBtn.classList.add('is-connected');
-      } else {
-        folderBtn.innerHTML = `<span class="ts-dot"></span><span>Connect Google Drive</span>`;
-        folderBtn.title = `Click to connect Google Drive: ${GDRIVE_CONFIG.folderName} (${GDRIVE_CONFIG.folderId})`;
-        folderBtn.classList.remove('is-connected');
-      }
-    }
-    if (badge) {
-      if (connected) {
-        badge.textContent = '🟢 Connected (Auto-sync 30s)';
-        badge.className = 'pill';
-        badge.style.background = '#e8f9ee';
-        badge.style.color = '#16853c';
-      } else {
-        badge.textContent = '🟡 Not connected';
-        badge.className = 'pill partial';
-        badge.style.background = '#fff5df';
-        badge.style.color = '#a66a00';
-      }
-    }
-  }
-
-  function openGdriveModal() {
-    const m = $('tankModal') || $('modal');
-    if (m) m.classList.remove('hidden');
-  }
-
-  function closeGdriveModal() {
-    const m = $('tankModal') || $('modal');
-    if (m) m.classList.add('hidden');
-  }
-
-  async function chooseFolder() {
-    if (!window.showDirectoryPicker) {
-      const fetched = await fetchFromAppsScriptDrive();
-      if (!fetched) {
-        alert('Browser directory picker is not supported in this browser. Please use "Upload Excel files" or run in Chrome/Edge.');
-        $('tankStockFileInput')?.click();
-      }
-      return;
-    }
-    try {
-      let picked = await window.showDirectoryPicker({
-        mode: 'read',
-        id: 'bpcl_gdrive_tank_stock',
-        startIn: 'documents'
-      });
-      const target = await resolveTargetFolder(picked) || picked;
-      folderHandle = target;
-      await setStoredFolderHandle(folderHandle);
-      updateDriveStatusUI(true, folderHandle.name || GDRIVE_CONFIG.folderName);
-      await readFolder(false, false);
-
-      if (refreshTimer) clearInterval(refreshTimer);
-      refreshTimer = setInterval(() => readFolder(true), 30000); // 30s auto-refresh
-      closeGdriveModal();
-    } catch (e) {
-      if (e.name !== 'AbortError') {
-        alert('Could not access folder: ' + e.message);
-      }
-    }
-  }
-
-  async function readFolder(silent = false, forceMapping = false) {
-    if (!folderHandle) return;
-    try {
-      const map = {};
-      let hasChanges = false;
-      for (const name of ['Stock hourly.xlsx', 'Last updated stock.xlsx']) {
-        const h = await folderHandle.getFileHandle(name);
-        const f = await h.getFile();
-        map[name] = f;
-        if (!fileTimestamps[name] || fileTimestamps[name] !== f.lastModified) {
-          fileTimestamps[name] = f.lastModified;
-          hasChanges = true;
-        }
-      }
-      let hasMapping = false;
-      try { hasMapping = !!localStorage.getItem('bpcl_tank_mapping_v1'); } catch (e) {}
-      if (forceMapping || !hasMapping) {
-        const h = await folderHandle.getFileHandle('Onboarded tanks.xlsx');
-        const f = await h.getFile();
-        map['Onboarded tanks.xlsx'] = f;
-        if (!fileTimestamps['Onboarded tanks.xlsx'] || fileTimestamps['Onboarded tanks.xlsx'] !== f.lastModified) {
-          fileTimestamps['Onboarded tanks.xlsx'] = f.lastModified;
-          hasChanges = true;
-        }
-      }
-      if (hasChanges || forceMapping || !data.latest.length) {
-        await loadFiles(map, forceMapping);
-      }
-    } catch (e) {
-      if (!silent) alert('Could not read the Google Drive folder. Confirm that Stock hourly.xlsx, Last updated stock.xlsx, and Onboarded tanks.xlsx are present in the folder. ' + e.message);
-      else console.warn('Drive folder read check:', e);
-    }
-  }
-
-  // Cloud sync fallback via Google Apps Script web app
-  async function fetchFromAppsScriptDrive() {
-    const config = window.DAY_MONITORING_CONFIG;
-    if (!config || !config.apiUrl || config.apiUrl.includes('ENTER_YOUR')) return false;
-    try {
-      if ($('dataStatus')) $('dataStatus').textContent = 'Fetching latest files from Google Drive cloud...';
-      const url = `${config.apiUrl}?apiKey=${config.apiKey}&action=getTankStockFiles&folderId=${GDRIVE_CONFIG.folderId}`;
-      const resp = await fetch(url);
-      const res = await resp.json();
-      if (res && res.success && res.files) {
-        const map = {};
-        for (const [name, info] of Object.entries(res.files)) {
-          const bin = atob(info.base64);
-          const bytes = new Uint8Array(bin.length);
-          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          map[name] = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-        }
-        if (map['Stock hourly.xlsx'] && map['Last updated stock.xlsx']) {
-          await loadFiles(map);
-          return true;
-        }
-      }
-    } catch (e) {
-      console.warn('Google Apps Script drive fetch fallback:', e);
-    }
-    return false;
   }
 
   function groupByRO() {
@@ -633,8 +401,8 @@
 
   function setLowStockFilter(onlyLow) {
     filterLowStockOnly = !!onlyLow;
-    const allBtn = $('viewAllSitesBtn') || $('viewTableBtn');
-    const lowBtn = $('viewLowStockBtn') || $('viewCardsBtn');
+    const allBtn = $('viewAllSitesBtn');
+    const lowBtn = $('viewLowStockBtn');
     if (allBtn) allBtn.classList.toggle('active', !filterLowStockOnly);
     if (lowBtn) lowBtn.classList.toggle('active', filterLowStockOnly);
     window._tsPage = 1;
@@ -751,7 +519,6 @@
   };
 
   window.openRO = function(id) {
-    selectedRO = id;
     let ro = allRO.find(x => x.id === id);
     if (!ro) return;
     $('dashboardView')?.classList.add('hidden');
@@ -882,74 +649,19 @@
   }
 
   function back() {
-    selectedRO = null;
     $('detailView')?.classList.add('hidden');
     $('dashboardView')?.classList.remove('hidden');
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  // Pre-load local files if present
-  async function tryPreloadLocalFiles() {
-    try {
-      const map = {};
-      for (const name of ['Stock hourly.xlsx', 'Last updated stock.xlsx', 'Onboarded tanks.xlsx']) {
-        try {
-          const resp = await fetch(name);
-          if (resp.ok) {
-            map[name] = await resp.blob();
-          }
-        } catch (e) {}
-      }
-      if (map['Stock hourly.xlsx'] && map['Last updated stock.xlsx']) {
-        await loadFiles(map);
-      }
-    } catch (e) {
-      console.warn('Preload check:', e);
-    }
-  }
-
-  async function autoConnectGoogleDrive() {
-    try {
-      const stored = await getStoredFolderHandle();
-      if (stored) {
-        const perm = await stored.queryPermission({ mode: 'read' });
-        if (perm === 'granted') {
-          folderHandle = stored;
-          updateDriveStatusUI(true, folderHandle.name || GDRIVE_CONFIG.folderName);
-          await readFolder(true);
-          if (refreshTimer) clearInterval(refreshTimer);
-          refreshTimer = setInterval(() => readFolder(true), 30000);
-          return true;
-        } else {
-          // Has stored handle but requires user click to requestPermission
-          updateDriveStatusUI(false);
-          const folderBtn = $('folderBtn');
-          if (folderBtn) {
-            folderBtn.innerHTML = `<span class="ts-dot warn"></span><span>Reconnect Google Drive</span>`;
-            folderBtn.title = `Click to restore connection to Google Drive: ${GDRIVE_CONFIG.folderName}`;
-          }
-        }
-      }
-    } catch (e) {
-      console.warn('Auto-connect Google Drive error:', e);
-    }
-    return false;
   }
 
   let tankInitDone = false;
   function initEvents() {
     if (tankInitDone) return;
     tankInitDone = true;
-    const folderBtn = $('folderBtn');
-    const refreshBtn = $('refreshBtn');
-    const mappingBtn = $('mappingBtn');
     const uploadBtn = $('uploadBtn');
     const fileInput = $('tankStockFileInput') || $('fileInput');
     const backBtn = $('backBtn');
     const closeHourly = $('closeHourly');
-    const modalClose = $('modalClose');
-    const chooseFolderNow = $('chooseFolderNow');
-    const copyGdrivePathBtn = $('copyGdrivePathBtn');
 
     const syncBtn = $('tsSyncBtn');
     const sheetChip = $('tsSheetChip');
@@ -957,34 +669,6 @@
     if (sheetChip) sheetChip.onclick = () => syncFromSheet(false);
     if (window.__sheetSync && window.__sheetSync.at) markSynced(window.__sheetSync.at, window.__sheetSync.tankFound);
 
-    if (folderBtn) {
-      folderBtn.onclick = async () => {
-        // If we have a stored handle that just needs permission granted:
-        const stored = await getStoredFolderHandle();
-        if (stored && !folderHandle) {
-          const granted = await verifyPermission(stored);
-          if (granted) {
-            folderHandle = stored;
-            updateDriveStatusUI(true, folderHandle.name || GDRIVE_CONFIG.folderName);
-            await readFolder();
-            if (refreshTimer) clearInterval(refreshTimer);
-            refreshTimer = setInterval(() => readFolder(true), 30000);
-            if (window.showToast) window.showToast('Reconnected to Google Drive folder: ' + (folderHandle.name || GDRIVE_CONFIG.folderName), 'success');
-            return;
-          }
-        }
-        openGdriveModal();
-      };
-    }
-
-    if (refreshBtn) refreshBtn.onclick = () => folderHandle ? readFolder() : tryPreloadLocalFiles();
-    if (mappingBtn) mappingBtn.onclick = () => {
-      if (folderHandle) readFolder(false, true);
-      else {
-        alert('Please connect the Google Drive folder first. Then use Update tank mapping to refresh the fixed onboarded tank list.');
-        openGdriveModal();
-      }
-    };
     if (uploadBtn) uploadBtn.onclick = () => fileInput?.click();
     if (fileInput) fileInput.onchange = async e => {
       let map = {};
@@ -996,25 +680,8 @@
     };
     if (backBtn) backBtn.onclick = back;
     if (closeHourly) closeHourly.onclick = () => $('hourlyPanel')?.classList.add('hidden');
-    if (modalClose) modalClose.onclick = closeGdriveModal;
-    if (chooseFolderNow) chooseFolderNow.onclick = () => {
-      chooseFolder();
-    };
-
-    if (copyGdrivePathBtn) {
-      copyGdrivePathBtn.onclick = () => {
-        const path = GDRIVE_CONFIG.localPathWindows;
-        navigator.clipboard.writeText(path).then(() => {
-          copyGdrivePathBtn.textContent = '✓ Copied!';
-          setTimeout(() => { copyGdrivePathBtn.textContent = '📋 Copy Path'; }, 2000);
-        }).catch(() => {
-          prompt('Copy local Google Drive path:', path);
-        });
-      };
-    }
-
-    const allBtn = $('viewAllSitesBtn') || $('viewTableBtn');
-    const lowBtn = $('viewLowStockBtn') || $('viewCardsBtn');
+    const allBtn = $('viewAllSitesBtn');
+    const lowBtn = $('viewLowStockBtn');
     if (allBtn) {
       allBtn.onclick = () => setLowStockFilter(false);
     }
@@ -1064,18 +731,16 @@
       if ($('dataStatus') && !data.latest.length) {
         $('dataStatus').innerHTML = '<span class="ts-dot warn"></span> No tank sheets in the Google workbook yet — add sheets named <b>Last updated stock</b>, <b>Stock hourly</b> and <b>Onboarded tanks</b>.';
       }
-      if (!data.latest.length && isVisible()) tryPreloadLocalFiles();
       return;
     }
     if (t.latest) data.latest = t.latest;
     if (t.hourly) data.hourly = t.hourly;
     if (t.onboarded) data.onboarded = t.onboarded;
-    source = 'sheet';
     allRO = groupByRO();
     notifyDashboard();
     // Heavy redraw only when the page is on screen; otherwise when it is opened
     if (isVisible()) renderDashboard(); else renderPending = true;
-    if ($('dataStatus')) $('dataStatus').innerHTML = statusLine('Google Sheet');
+    if ($('dataStatus')) $('dataStatus').innerHTML = statusLine(String(fp || loadedFp || '').indexOf('fb:') === 0 ? 'Live data' : 'Google Sheet');
     if ($('updatedAt')) $('updatedAt').textContent = 'Stock refreshed at ' + new Date().toLocaleTimeString();
   }
 
@@ -1087,7 +752,6 @@
       if ($('dataStatus') && !data.latest.length) {
         $('dataStatus').innerHTML = '<span class="ts-dot warn"></span> No tank sheets in the Google workbook yet — add sheets named <b>Last updated stock</b>, <b>Stock hourly</b> and <b>Onboarded tanks</b>.';
       }
-      if (!data.latest.length && isVisible()) tryPreloadLocalFiles();
       return;
     }
     // If the workbook changed, release stale tank rows so mobile RAM stays free until Tank Stock is opened
@@ -1111,6 +775,15 @@
     deferredPromise = (async () => {
       try {
         markLoading();
+        if (src.kind === 'live' && typeof src.load === 'function') {
+          // Firebase live data: only the territories in scope, already as row objects
+          const t = await src.load();
+          const foundLive = !!(t && (t.latest || t.hourly || t.onboarded));
+          if (window.__sheetSync) window.__sheetSync.tankFound = foundLive;
+          ingestSheets(t, src.fp);
+          markSynced(Date.now(), foundLive);
+          return true;
+        }
         let buf = null;
         if (src.kind === 'file' && src.file) {
           buf = await src.file.arrayBuffer();
@@ -1126,7 +799,6 @@
           if (resp.ok) buf = await resp.arrayBuffer();
         }
         if (!buf) {
-          if (isVisible()) tryPreloadLocalFiles();
           return false;
         }
         const book = await window.WorkbookReader.read(buf, { sheetsMode: 'stage2' });
@@ -1198,7 +870,6 @@
       if (!silent && window.showToast) window.showToast('Tank stock synced from Google Sheet', 'success');
     } catch (e) {
       markSyncError(e.message);
-      if (!data.latest.length) tryPreloadLocalFiles();
     }
   }
   let standaloneFp = null;
@@ -1510,7 +1181,7 @@
   window.TankStock = { ingestSheets, setDeferredSource, ensureLoaded, markSynced, markLoading, markSyncError, syncFromSheet, refreshLookup, onScopeChange, lowStockSites };
 
   window.initTankStockDashboard = function() {
-    // Events and Drive auto-connect run once; re-opening the menu only refreshes the view
+    // Events are bound once; re-opening the menu only refreshes the view
     if (!tankInitDone) { initEvents(); return; }
     if (deferredSource && deferredSource.found) {
       ensureLoaded();
@@ -1532,8 +1203,7 @@
       drawROTable();
     }
     if (!data.latest.length && window.__sheetSync) {
-      if (window.__sheetSync.at && window.__sheetSync.tankFound === false) tryPreloadLocalFiles();
-      else if (!window.__sheetSync.busy && !window.__sheetSync.at) syncFromSheet(true);
+      if (!window.__sheetSync.busy && !window.__sheetSync.at) syncFromSheet(true);
     }
   };
 

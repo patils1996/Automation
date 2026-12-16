@@ -1,3 +1,4 @@
+/*! Copyright (c) 2026 the copyright owner(s) of this project. All rights reserved. See LICENSE. */
 /* ==========================================================================
    Day End MIS Exporter — responsive styles (mobile · tablet · laptop · wide)
    Uses the design tokens declared in ui-refresh.css with safe fallbacks.
@@ -344,18 +345,6 @@ td .dem-delta { margin-left: 6px; }
 }
 
 /* ---------- dark theme ---------- */
-[data-theme="dark"] .dem-card, [data-theme="dark"] .dem-kpi, [data-theme="dark"] .dem-modal-card { background: #13233b; border-color: #22385a; color: #e6edf7; }
-[data-theme="dark"] .dem-kpi-value, [data-theme="dark"] .dem-meta-item b, [data-theme="dark"] .dem-table td { color: #e6edf7; }
-[data-theme="dark"] .dem-card-head h3, [data-theme="dark"] .dem-modal-head h3 { color: #fff; }
-[data-theme="dark"] .dem-field select, [data-theme="dark"] #dem-text { background-color: #0d1a2d; border-color: #2a4268; color: #e6edf7; }
-[data-theme="dark"] .dem-table td { background: #13233b; border-color: #22385a; }
-[data-theme="dark"] .dem-table tbody tr:nth-child(even) td { background: #172a45; }
-[data-theme="dark"] .dem-views { background: #0d1a2d; }
-[data-theme="dark"] .dem-views button { color: #b9c6da; }
-[data-theme="dark"] .dem-views button.is-on { background: #22385a; color: #fff; }
-[data-theme="dark"] .dem-chip span { background: #0d1a2d; border-color: #2a4268; color: #c9d5e6; }
-[data-theme="dark"] .dem-btn-secondary, [data-theme="dark"] .dem-btn-ghost { background: #0d1a2d; color: #e6edf7; border-color: #2a4268; }
-[data-theme="dark"] .dem-table tr.dem-total td { background: #3a2f0c !important; color: #fff; }
 
 /* ---------- print (Print / PDF button) ---------- */
 @media print {
