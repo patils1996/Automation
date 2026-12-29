@@ -3686,7 +3686,7 @@ window.initLogin = function() {
     const password = passwordInput.value;
     
     if (password !== 'password') {
-      errorMsg.textContent = 'Invalid password. Please enter "password".';
+      errorMsg.textContent = 'Invalid password. Please try again.';
       errorMsg.style.display = 'block';
       return;
     }
